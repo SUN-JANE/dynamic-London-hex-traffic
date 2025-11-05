@@ -1,0 +1,47 @@
+Q&A:
+If grid changed, the poi and traj all need to be re run, right? 
+I need to use the whole three week traj data, how to use all the data, do i just average all the in and out traffic amount? 
+i want to have a master script could include all of the input, like when i want to transfer from hex to lsoa, i just need to use the whole master script, also store all the ouput into a new folder, if that ok?
+what is traj processing, now i want to tranfer from lewisham to whole london, do i need to change anything or now it has beem fully processed, is it still need to re run cuz the new grid based on whole london? 
+
+
+
+What “utils” Does
+Shared, reusable helpers that keep scripts and models simple and consistent:
+
+utils/io.py: Loads YAML (with ${} expansion), resolves paths, creates paths.out, and provides logger.
+utils/cli.py: Standardizes CLI (--config) and config parsing.
+utils/geom.py: Geometry utilities (read gpkg, CRS transforms, WKT parsing).
+utils/grids.py: Hex grid generation used by 00_make_grid.py.
+utils/timebins.py: Builds the per-day, per-hour time index used by 03 and any hourly slicing.
+utils/features.py: Generic feature helpers (TF‑IDF/PCA). We no longer use reduction in POI, but the module remains for historical use.
+utils/graphs.py: Graph construction helpers (e.g., queen contiguity, kNN) used by 04 to build adjacency.
+
+
+
+Test Run process: (version: one day test, 10.18)
+
+python processing/00_make_grid.py --config config/quickstart.yaml
+python processing/01_poi_features.py --config config/quickstart.yaml
+python processing/02_traj_points.py --config config/quickstart.yaml --write_fact
+python processing/03_hourly_aggregate.py --config config/quickstart.yaml
+python processing/04_build_graphs.py --config config/quickstart.yaml
+
+Train: 
+python model/train.py --config config/quickstart.yaml --epochs 10 --subset_frac 1.0
+Cluster: 
+python clustering/cluster.py --config config/quickstart.yaml --auto_k --max_k 8
+Viz: 
+python viz/plot_maps.py --config config/quickstart.yaml 
+python viz/plot_profiles.py --config config/quickstart.yaml
+
+
+02 Traj output:
+a. unit_hour_trip_alloc.parquet: trip-level, per hour (the “fact table”). Granularity is one row per (unit_id, hour, TripID). It stores how much time that specific trip spent inside that specific unit during that specific hour.unit_id: the spatial unit (hex/polygon/edge buffer). hour: timestamp floored to the hour (includes the date, e.g., 2025-10-15 14:00:00). TripID: the trip identifier. alloc_sec_in_hour: total seconds allocated to that trip in that unit during that hour (movement + dwell combined, after proportional splitting and hour slicing).
+b. unit_hour_metrics.parquet： all trips’ presence in that unit-hour.unit_id: the spatial unit.hour: timestamp floored to the hour.veh_minutes: total vehicle-minutes present in that unit during that hour (sum of alloc_sec_in_hour across trips, divided by 60).unique_trips: number of distinct TripID that had nonzero time in that unit-hour (presence count, not in/out crossings).
+
+Train aim: “Use hourly z-scored traffic/activity features + static POI + hex adjacency (graph edges) to produce a 128-D embedding for each hex at each hour, capturing both temporal patterns and spatial context.”
+
+
+
+

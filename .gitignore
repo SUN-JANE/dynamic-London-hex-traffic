@@ -1,0 +1,14 @@
+# large data
+*.parquet
+*.gpkg
+*.geojson
+
+# generated folders
+output1/
+processing/
+viz/
+package/
+
+# OS/editor junk
+*.DS_Store
+Thumbs.db

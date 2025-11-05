@@ -1,0 +1,79 @@
+# Quick Start configuration: edit only this file to switch units and inputs.
+
+paths:
+  base: "C:/Users/ucbqjs6/Desktop/Jie Sun/VehicleTrajectory/Dynamic Urban/LD Dynamic with hex traffic"
+  out:  "${paths.base}/output1"
+  boundary_gpkg: "${paths.base}/London_Borough_Excluding_MHW.gpkg"        # used only for hex grid generation
+  poi_gpkg:      "${paths.base}/POIinsideLondon.gpkg"
+  traj_parquet:  "${paths.base}/LondonTripsWithStartEndBorough.parquet"
+
+# CRS used by all spatial steps (British National Grid)
+crs_work: 27700
+
+# Time window for hourly features and metric alignment
+time:
+  date: "2023-10-18"      # analysis day (YYYY-MM-DD)
+  bin: "1h"                # hourly bins (use lower-case 'h')
+  timezone: "Europe/London"
+
+# Trajectory path columns used by 02_traj_points.py
+traj:
+  snapped_path_col:   "SnappedPath"
+  timestamp_path_col: "TimestampPath"
+  speed_path_col:     "SpeedPath"
+  id_col:             "TripID"
+  vehicle_col:        "VehicleID"
+
+grid:
+  kind: "hex"
+  edge_m: 500
+
+# POI settings: choose the column in the GPKG with category labels
+poi:
+  category_field: "categoryname"      # from POIinsideLondon.gpkg (OS POI: groupname/categoryname/classname)
+  alt_category_field: "classname"
+  keep_all_categories: true            # keep raw category names as features
+
+# Choose ONE of the unit modes by setting type and path/id.
+# - hex: uses output grid (run 00_make_grid.py once)
+# - polygon: LSOA or other polygons with an ID field
+# - road_edge: line units buffered into narrow corridors (set buffer_m)
+units:
+  type: "hex"                              # hex | polygon | road_edge
+  path: "${paths.out}/grid_hex500.parquet" # for hex mode
+  id_field: "hex_id"                       # hex_id | LSOA11CD | edge_id
+  # When using polygon mode:
+  # type: "polygon"
+  # path: "D:/data/ons/LewishamLSOA.gpkg"
+  # id_field: "LSOA11CD"
+  # When using road_edge mode:
+  # type: "road_edge"
+  # path: "D:/data/roads/edges.gpkg"
+  # id_field: "edge_id"
+  # buffer_m: 15
+
+# Stable defaults for dwell detection and allocation
+mapping:
+  v_low_ms:        0.5
+  dwell_win_sec:   600
+  dwell_low_ratio: 0.8
+  drange_max_m:    30
+  gap_fill_sec:    15
+  max_gap_sec:     240
+  max_speed_kmh:   160
+  l_min_m:         50
+  edge_buffer_m:   15
+
+# Metrics and outputs
+metrics:
+  include_dwell_minutes: true
+  write_fact: true
+
+outputs:
+  fact_table: "${paths.out}/unit_hour_trip_alloc.parquet"
+  aggregates: "${paths.out}/unit_hour_metrics.parquet"
+
+# Runtime toggles (used by scripts to sample/limit rows for quick tests)
+run:
+  sample_frac: 1.0
+  max_rows: null

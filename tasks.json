@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run HEX pipeline",
+      "type": "shell",
+      "command": "python",
+      "args": ["run_pipeline.py", "--config", "config_hex.yaml"]
+    },
+    {
+      "label": "Run LSOA pipeline",
+      "type": "shell",
+      "command": "python",
+      "args": ["run_pipeline.py", "--config", "config_lsoa.yaml"]
+    }
+  ]
+}

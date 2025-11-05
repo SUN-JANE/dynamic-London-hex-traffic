@@ -1,0 +1,90 @@
+# Project configuration for Lewisham dynamic functional area pipeline.
+# Purpose: single source of truth for paths, CRS, trajectory/units settings,
+# thresholds for dwell/allocations, outputs, and runtime toggles used by all scripts.
+paths:
+  base: "C:/Users/ucbqjs6/Desktop/Jie Sun/VehicleTrajectory/try lewishm/dynamic land lewisham"
+  out: "C:/Users/ucbqjs6/Desktop/Jie Sun/VehicleTrajectory/try lewishm/dynamic land lewisham/output_lsoa"
+  boundary_gpkg: "${paths.base}/Lewisham.gpkg"
+  poi_gpkg: "${paths.base}/lewishampoi.gpkg"
+  traj_parquet: "${paths.base}/LondonTripsWithStartEndBorough.parquet"
+crs_work: 27700
+poi:
+  category_field: "main_category"
+  alt_category_field: "alternate_category"
+  use_latlong_cols: true
+  pca_dim: 16
+  category_map: "config/poi_categories.yaml"
+traj:
+  start_time_col: "startime"
+  end_time_col: "endtime"
+  start_point_wkt_col: "StartPoint"
+  end_point_wkt_col: "EndPoint"
+  start_hour_col: "StartHour"
+  end_hour_col: "EndHour"
+  trip_distance_col: "TripDistance"  # legacy: used by older WKT-based pipeline
+  max_speed_kmh: 160                  # legacy: moved to mapping.max_speed_kmh
+  
+  # Path-based pipeline columns (02_traj_points.py)
+  snapped_path_col:   "SnappedPath"
+  timestamp_path_col: "TimestampPath"
+  speed_path_col:     "SpeedPath"
+  id_col:             "TripID"
+  vehicle_col:        "VehicleID"
+grid:
+  kind: "hex"
+  edge_m: 500
+time:
+  date: "2023-10-18"
+  bin: "1H"
+  timezone: "Europe/London"
+graphs:
+  static_method: "queen"
+  use_dynamic_graph: false
+  k_static: 6
+model:
+  d_model: 2
+  n_heads: 1
+  n_layers: 2
+  dropout: 0.1
+  gnn_type: "GCNConv"
+  use_poi_fusion: true
+train:
+  epochs: 10
+  batch_size: 64
+  lr: 0.0002
+  mask_prob: 0.15
+  subset_frac: 1.0
+clustering:
+  K: null
+  max_k: 10
+viz:
+  slices: ["00-06", "07-10", "11-15", "17-21"]
+  
+# --- Added: traffic metrics pipeline config ---
+units:
+  type: "polygon"                           # hex | polygon | road_edge
+  path: "${paths.out}/grid_hex500.parquet"
+  id_field: "LSOA21CD"
+
+mapping:
+  v_low_ms:        0.5
+  dwell_win_sec:   600
+  dwell_low_ratio: 0.8
+  drange_max_m:    30
+  gap_fill_sec:    15
+  max_gap_sec:     240
+  max_speed_kmh:   160
+  l_min_m:         50
+  edge_buffer_m:   15   # corridor half-width for road_edge units (meters)
+
+metrics:
+  include_dwell_minutes: true
+  write_fact: true
+
+outputs:
+  fact_table: "${paths.out}/unit_hour_trip_alloc.parquet"
+  aggregates: "${paths.out}/unit_hour_metrics.parquet"
+
+run:
+  sample_frac: 1.0
+  max_rows: null
